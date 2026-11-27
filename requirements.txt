@@ -1,0 +1,10 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+httpx==0.28.1
+PyYAML==6.0.2
+jsonschema==4.23.0
+referencing==0.36.2
+PyJWT==2.10.1
+pytest==8.3.5
+openapi-spec-validator==0.7.2
+mcp==1.26.0

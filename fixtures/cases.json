@@ -1,0 +1,9 @@
+[
+  {"id":"CS-10231","accountId":"ACC-007","priority":"P1","Status":"open","openedHoursAgo":72,"subject":"Backup failing on node 3","Comments":[{"author":"jdoe","body":"Investigating"}]},
+  {"id":"CS-10232","accountId":"ACC-008","priority":"P1","Status":"open","openedHoursAgo":96,"subject":"Export failed","Comments":[]},
+  {"id":"CS-10233","accountId":"ACC-009","priority":"P1","Status":"open","openedHoursAgo":96,"subject":"Backup is slow","Comments":[]},
+  {"id":"CS-10234","accountId":"ACC-010","priority":"P1","Status":"open","openedHoursAgo":12,"subject":"API requests failing","Comments":[]},
+  {"id":"CS-10235","accountId":"ACC-007","priority":"P2","Status":"open","openedHoursAgo":72,"subject":"Scheduled report missing","Comments":[]},
+  {"id":"CS-10236","accountId":"ACC-007","priority":"P1","Status":"closed","openedHoursAgo":120,"subject":"Resolved storage alert","Comments":[]},
+  {"id":"CS-10237","accountId":"ACC-007","priority":"P3","Status":"open","openedHoursAgo":72,"subject":"How to change a setting","Comments":[]}
+]

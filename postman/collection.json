@@ -1,0 +1,351 @@
+{
+  "info": {
+    "name": "Customer Support API - Part B",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order after docker compose up. Import the generated local environment. The escalation folder changes CS-10235."
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Tracking header\", () => pm.expect(pm.response.headers.get(\"X-Correlation-ID\")).to.be.a(\"string\"));",
+          "pm.test(\"No cache\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Customer summary: revenue hidden",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{supportToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/customers/ACC-007"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"commentKey\", \"postman-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"No revenue\", () => pm.expect(pm.response.json()).not.to.have.property(\"arrUsd\"));",
+              "pm.test(\"Usage returned\", () => pm.expect(pm.response.json().usage.protectedTb).to.eql(412.5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Finance can read revenue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{financeToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/customers/ACC-007"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Finance revenue\", () => {pm.response.to.have.status(200); pm.expect(pm.response.json().arrUsd).to.eql(480000);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search with pagination",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases?limit=2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Two cases\", () => pm.expect(pm.response.json().items).to.have.length(2));",
+              "pm.collectionVariables.set(\"cursor\", pm.response.json().nextCursor);",
+              "pm.collectionVariables.set(\"firstIds\", JSON.stringify(pm.response.json().items.map(x => x.id)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Next page has different cases",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases?limit=2&cursor={{cursor}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"No duplicates\", () => { const old=JSON.parse(pm.collectionVariables.get(\"firstIds\")); pm.response.json().items.forEach(x => pm.expect(old).not.to.include(x.id)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid priority",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases?priority=URGENT"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"400 problem response\", () => {pm.response.to.have.status(400); pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add comment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{commentKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases/CS-10231/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"body\": \"Postman regression check\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Created\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"commentId\", pm.response.json().id);",
+              "pm.test(\"New operation\", () => pm.expect(pm.response.headers.get(\"Idempotency-Replayed\")).to.eql(\"false\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retry comment without duplication",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{commentKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases/CS-10231/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"body\": \"Postman regression check\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Same comment\", () => {pm.response.to.have.status(201); pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"commentId\"));});",
+              "pm.test(\"Replayed\", () => pm.expect(pm.response.headers.get(\"Idempotency-Replayed\")).to.eql(\"true\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Same key with changed text is rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leadToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{commentKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases/CS-10231/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"body\": \"Changed body\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Conflict\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Support cannot escalate",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{supportToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "postman-denied-001"
+          },
+          {
+            "key": "If-Match",
+            "value": "\"case-CS-10235-v1\""
+          }
+        ],
+        "url": "{{baseUrl}}/v1/cases/CS-10235/escalate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"Critical issue needs support lead\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Permission denied\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escalation (changes CS-10235; see README)",
+      "item": [
+        {
+          "name": "Escalate P2 case (fresh demo data)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{leadToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-escalation-001"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"case-CS-10235-v1\""
+              }
+            ],
+            "url": "{{baseUrl}}/v1/cases/CS-10235/escalate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Critical issue needs support lead\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Escalated\", () => {pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql(\"escalated\");});",
+                  "pm.test(\"Version returned\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.eql(pm.response.json().etag));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

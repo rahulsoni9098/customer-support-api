@@ -1,0 +1,5 @@
+[
+  {"account_id":"ACC-007","month":"2026-09","protected_tb":412.5,"api_calls":1203331,"active_users":87},
+  {"account_id":"ACC-008","month":"2026-09","protected_tb":90.2,"api_calls":40000,"active_users":15},
+  {"account_id":"ACC-009","month":"2026-09","protected_tb":210,"api_calls":81000,"active_users":40}
+]

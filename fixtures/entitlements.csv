@@ -1,0 +1,5 @@
+account_id,name,support_tier,renewal_days,arr_usd
+ACC-007,Acme Corp,Platinum,50,480000
+ACC-008,Beta Labs,Gold,30,120000
+ACC-009,Gamma Systems,Platinum,150,240000
+ACC-010,Delta Works,Platinum,20,360000
